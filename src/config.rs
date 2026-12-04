@@ -70,6 +70,7 @@ impl Config {
             .and_then(|v| v.trim().parse::<f64>().ok())
             .unwrap_or(0.2);
 
+        // 0 means unlimited depth (full path)
         let path_depth = map
             .get("path_depth")
             .and_then(|v| v.trim().parse::<usize>().ok())
