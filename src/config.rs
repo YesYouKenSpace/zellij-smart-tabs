@@ -70,11 +70,10 @@ impl Config {
             .and_then(|v| v.trim().parse::<f64>().ok())
             .unwrap_or(0.2);
 
-        // 0 means unlimited depth (full path)
+        // 0 means unlimited depth (full path), passes through as Some(0)
         let path_depth = map
             .get("path_depth")
-            .and_then(|v| v.trim().parse::<usize>().ok())
-            .filter(|&n| n >= 1);
+            .and_then(|v| v.trim().parse::<usize>().ok());
 
         let debug = map
             .get("debug")
@@ -227,7 +226,7 @@ mod tests {
     #[test]
     fn test_path_depth_config() {
         assert_eq!(config_with(&[("path_depth", "3")]).path_depth, Some(3));
-        assert_eq!(config_with(&[("path_depth", "0")]).path_depth, None);
+        assert_eq!(config_with(&[("path_depth", "0")]).path_depth, Some(0));
         assert_eq!(config_with(&[("path_depth", "x")]).path_depth, None);
     }
 
