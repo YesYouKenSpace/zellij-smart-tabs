@@ -7,6 +7,21 @@ pub fn short_path(path: &str) -> String {
         .to_string()
 }
 
+/// Return the last `depth` path components, preserving leading `/` or `~`
+/// when the path is already within `depth`. `depth == 0` means unlimited
+/// (returns full path).
+pub fn tail_path(path: &str, depth: usize) -> String {
+    if depth == 0 {
+        return path.to_string();
+    }
+    let components: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    if components.len() <= depth {
+        path.to_string()
+    } else {
+        components[components.len() - depth..].join("/")
+    }
+}
+
 pub fn parse_git_root(stdout: &[u8]) -> Option<String> {
     let root = String::from_utf8_lossy(stdout).trim().to_string();
     if root.is_empty() { None } else { Some(root) }
@@ -55,6 +70,26 @@ mod tests {
         assert_eq!(short_path("/home/user/Projects/my-project/"), "my-project");
         assert_eq!(short_path("/"), "/");
         assert_eq!(short_path("~"), "~");
+    }
+
+    #[test]
+    fn test_tail_path() {
+        // Within depth: original unchanged (preserves / and ~)
+        assert_eq!(tail_path("/usr", 1), "/usr");
+        assert_eq!(tail_path("/mnt", 5), "/mnt");
+        assert_eq!(tail_path("/usr/local/bin", 3), "/usr/local/bin");
+        assert_eq!(tail_path("/usr/local/bin", 10), "/usr/local/bin");
+        assert_eq!(tail_path("/", 10), "/");
+        assert_eq!(tail_path("~/foo", 5), "~/foo");
+        assert_eq!(tail_path("~/Projects/my-project", 3), "~/Projects/my-project");
+        assert_eq!(tail_path("~", 1), "~");
+        // Truncated: last N components
+        assert_eq!(tail_path("/usr/local/bin", 1), "bin");
+        assert_eq!(tail_path("/usr/local/bin", 2), "local/bin");
+        assert_eq!(tail_path("/home/user/Projects/my-project", 2), "Projects/my-project");
+        assert_eq!(tail_path("~/Projects/foo/bar", 1), "bar");
+        // 0 means unlimited
+        assert_eq!(tail_path("/usr/local/bin", 0), "/usr/local/bin");
     }
 
     #[test]
